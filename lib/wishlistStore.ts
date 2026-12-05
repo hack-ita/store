@@ -58,6 +58,9 @@ export const useWishlistStore = create<WishlistStore>()(
     }),
     {
       name: 'wishlist-storage',
+      // Loaded after the first render (components/StoreHydration.tsx): the server has no
+      // localStorage, so reading it during hydration made the HTML differ (React error #418).
+      skipHydration: true,
     }
   )
 );

@@ -12,8 +12,14 @@ function SuccessContent() {
   const clearCart = useCartStore((state) => state.clearCart);
 
   // Stripe sends the customer here only after a completed payment: now the cart can go.
+  // Wait for the saved cart to be loaded first, or it would come back right after.
   useEffect(() => {
-    if (sessionId) clearCart();
+    if (!sessionId) return;
+    if (useCartStore.persist.hasHydrated()) {
+      clearCart();
+      return;
+    }
+    return useCartStore.persist.onFinishHydration(() => clearCart());
   }, [sessionId, clearCart]);
   
   return (
