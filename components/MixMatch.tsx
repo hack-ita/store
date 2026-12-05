@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useCartStore } from '@/lib/cartStore';
 import { parseColors, type ColorInfo } from '@/lib/colorUtils';
+import { BUNDLE_DISCOUNT, MIXMATCH_SLOT_CAMPAIGNS } from '@/lib/checkout';
 
 interface MixMatchProduct {
   id: string;
@@ -23,7 +24,7 @@ interface SlotConfig {
   label: string;
   subLabel: string;
   emoji: string;
-  campaignIds: string[];
+  campaignIds: readonly string[];
   iconBg: string;
 }
 
@@ -40,7 +41,7 @@ const SLOTS: SlotConfig[] = [
     label: 'Cappellini',
     subLabel: 'Scegli il tuo copricapo',
     emoji: '🧢',
-    campaignIds: ["00576615"],
+    campaignIds: MIXMATCH_SLOT_CAMPAIGNS.cap,
     iconBg: 'bg-primary/5',
   },
   {
@@ -48,7 +49,7 @@ const SLOTS: SlotConfig[] = [
     label: 'Top & Magliette',
     subLabel: 'Scegli la parte superiore',
     emoji: '👕',
-    campaignIds: ["00576556", "00576559", "00576585"],
+    campaignIds: MIXMATCH_SLOT_CAMPAIGNS.top,
     iconBg: 'bg-primary/5',
   },
   {
@@ -56,12 +57,12 @@ const SLOTS: SlotConfig[] = [
     label: 'Bottom & Pantaloni',
     subLabel: 'Scegli la parte inferiore',
     emoji: '👖',
-    campaignIds: ["00576610"],
+    campaignIds: MIXMATCH_SLOT_CAMPAIGNS.bottom,
     iconBg: 'bg-primary/5',
   },
 ];
 
-const BUNDLE_DISCOUNT = 0.10;
+// BUNDLE_DISCOUNT and the slot campaigns live in lib/checkout.ts: the server applies the same rule.
 const FALLBACK_IMAGE = '/images/hero-1.png';
 
 function buildImageUrl(baseUrl: string, colorCode: string): string {

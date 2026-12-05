@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCartStore } from '@/lib/cartStore';
+import { bundleDiscountedUnits, isBundleCartId } from '@/lib/checkout';
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -56,19 +57,33 @@ export default function CheckoutPage() {
     }
   }
 
-  const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const totalSaved = cartItems.reduce((sum, item) => {
-    if (item.originalPrice != null) {
-      return sum + (item.originalPrice - item.price) * item.quantity;
-    }
-    return sum;
-  }, 0);
+  // Same bundle rule the server charges: only complete MixMatch bundles keep the discount.
+  const discountedUnits = bundleDiscountedUnits(
+    cartItems.map((item) => ({
+      campaignId: item.campaignId,
+      quantity: item.quantity,
+      bundle: isBundleCartId(item.id),
+    })),
+  );
+  const lineTotals = cartItems.map((item, index) => {
+    const fullPrice = item.originalPrice ?? item.price;
+    const units = discountedUnits[index];
+    return units * item.price + (item.quantity - units) * fullPrice;
+  });
+  const lineTotalById = new Map(cartItems.map((item, index) => [item.id, lineTotals[index]]));
+  const subtotal = lineTotals.reduce((sum, value) => sum + value, 0);
+  const totalSaved = cartItems.reduce(
+    (sum, item, index) => sum + (item.originalPrice ?? item.price) * item.quantity - lineTotals[index],
+    0,
+  );
   const shipping = 0;
   const tax = 0;
   const total = subtotal + shipping + tax;
 
-  // Collect unique discount notes for display
-  const discountNotes = [...new Set(cartItems.map(i => i.discountNote).filter(Boolean))] as string[];
+  // Collect unique discount notes for display (only discounts that actually apply)
+  const discountNotes = [
+    ...new Set(cartItems.filter((_, index) => discountedUnits[index] > 0).map(i => i.discountNote).filter(Boolean)),
+  ] as string[];
 
   const handleQuantityUpdate = (id: string, newQuantity: number) => {
     if (newQuantity < 1) return;
@@ -266,7 +281,7 @@ export default function CheckoutPage() {
                           </div>
                           <div className="text-right">
                             <div className="font-semibold text-primary">
-                              €{(item.price * item.quantity).toFixed(2)}
+                              €{(lineTotalById.get(item.id) ?? item.price * item.quantity).toFixed(2)}
                             </div>
                             <button
                               onClick={() => handleRemoveItem(item.id)}

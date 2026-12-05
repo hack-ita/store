@@ -146,6 +146,15 @@ class HoplixService {
     console.log('✅ HoplixService initialized');
   }
 
+  /** Encodes one id for use in an endpoint path; rejects "." and ".." (fetch would resolve them). */
+  private pathSegment(value: string): string {
+    const text = String(value ?? '');
+    if (text === '' || text === '.' || text === '..') {
+      throw new Error('Invalid Hoplix identifier');
+    }
+    return encodeURIComponent(text);
+  }
+
   isConfigured(): boolean {
     return this.initialized && !!(this.apiKey && this.apiSecret);
   }
@@ -257,7 +266,7 @@ class HoplixService {
     product: HoplixProduct | null;
     additionalProducts: HoplixProduct[];
   }> {
-    const response = await this.request<HoplixProductResponse>(`/product-info/${productCode}`, {});
+    const response = await this.request<HoplixProductResponse>(`/product-info/${this.pathSegment(productCode)}`, {});
     
     if (response.status === 200 && response['product-info']) {
       return {
@@ -283,7 +292,7 @@ class HoplixService {
   async getCampaign(campaignId: string): Promise<any> {
     try {
       console.log(`🔍 Fetching campaign: ${campaignId}`);
-      const response = await this.request<any>(`/info-campaign/${campaignId}`, {}, true);
+      const response = await this.request<any>(`/info-campaign/${this.pathSegment(campaignId)}`, {}, true);
       
       if (response.status === 200 && response.campaign) {
         console.log(`✅ Found campaign: ${response.campaign.name}`);
@@ -363,7 +372,7 @@ class HoplixService {
   }
 
   async getOrderStatus(orderId: string): Promise<OrderStatusResponse> {
-    const response = await this.request<OrderStatusResponse>(`/status-order/${orderId}`, {});
+    const response = await this.request<OrderStatusResponse>(`/status-order/${this.pathSegment(orderId)}`, {});
     return response;
   }
 
@@ -375,7 +384,7 @@ class HoplixService {
   }
 
   async getOrderInfo(orderId: string): Promise<{ status: number; 'order-info'?: OrderInfo; message?: string }> {
-    const response = await this.request<any>(`/order-info/${orderId}`, {});
+    const response = await this.request<any>(`/order-info/${this.pathSegment(orderId)}`, {});
     return response;
   }
 
@@ -395,7 +404,7 @@ class HoplixService {
   }
 
   async cancelOrder(orderId: string): Promise<{ status: number; message?: string }> {
-    const response = await this.request<any>(`/cancel-order/${orderId}`, {});
+    const response = await this.request<any>(`/cancel-order/${this.pathSegment(orderId)}`, {});
     return response;
   }
 
