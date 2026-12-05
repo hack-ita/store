@@ -1,5 +1,6 @@
 import { Suspense, lazy } from 'react';
 import HeroSlider from '@/components/HeroSlider';
+import TrustBar from '@/components/TrustBar';
 import ProductSliderWrapper from '@/components/ProductSliderWrapper';
 import CampaignSection from '@/components/CampaignSection';
 import {
@@ -34,6 +35,8 @@ export default function Home() {
         />
       </Suspense>
       </div>
+
+      <TrustBar />
       
       <div>
         <Suspense fallback={<ProductCustomizerSkeleton />}>
