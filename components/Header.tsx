@@ -62,7 +62,7 @@ export default function Header() {
       <div className="max-w-full lg:max-w-475 mx-auto py-3 px-5 transition-all headerBar">
         <div className="flex items-center justify-between gap-3">
           <div className="grow">
-            <Link href="/" aria-label="HackITa Store">
+            <Link href="/" aria-label="HackITA Shop">
               <div className="h-25 flex items-center">
                 <Image
                     src="/images/logo-wobg.png"

@@ -12,7 +12,7 @@ export default function Footer() {
         <div className="flex flex-col items-center justify-center space-y-8">
           
           {/* Logo */}
-          <Link href="/" aria-label="HackITa Store homepage">
+          <Link href="/" aria-label="HackITA Shop homepage">
             <div className="flex items-center justify-center">
               <Image
                 src="/images/logo.webp"

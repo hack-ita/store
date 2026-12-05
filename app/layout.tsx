@@ -28,8 +28,8 @@ const ubuntu = Ubuntu({
 });
 
 export const metadata: Metadata = {
-  title: "HackITa Store - Gadget Tecnologici Personalizzati",
-  description: "Il tuo negozio online di gadget tecnologici personalizzati. Scopri t-shirt, tazze, cover per smartphone e molto altro, tutti con design unici e personalizzabili. Acquista ora e porta la tua passione tech sempre con te!",
+  title: "HackITA Shop - Merch ufficiale per hacker ed ethical hacker",
+  description: "Il merch ufficiale di HackITA: t-shirt, felpe, canotte e quaderni con i design HackITA. Pagamento sicuro con Stripe, spedizione in Italia, Europa e Stati Uniti.",
 };
 
 export default function RootLayout({
