@@ -34,6 +34,10 @@ export default function RatingDisplay({
   const userRating = rating?.userRating || 0;
 
   const displayRating = userRating > 0 ? userRating : average;
+
+  // Five empty stars and "(0)" on every card make the shop look abandoned: show stars only once there is a rating,
+  // or where the visitor can give one.
+  if (!interactive && count === 0 && userRating === 0) return null;
   const filledStars = Math.floor(displayRating);
   const hasHalfStar = displayRating - filledStars >= 0.5;
 
