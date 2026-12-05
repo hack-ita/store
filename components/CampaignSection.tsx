@@ -3,9 +3,6 @@ import { hoplixService } from '@/lib/services/hoplixService';
 import { config } from '@/lib/config';
 import CampaignSectionClient from './CampaignSectionClient';
 
-export const dynamic = 'force-dynamic';
-export const fetchCache = 'default-no-store';
-
 // Initialize Hoplix service with credentials from config
 if (config.hoplixApiKey && config.hoplixApiSecret) {
   hoplixService.initialize(config.hoplixApiKey, config.hoplixApiSecret);

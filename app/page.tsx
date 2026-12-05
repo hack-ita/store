@@ -15,6 +15,10 @@ const ProductCustomizer = lazy(() => import('@/components/ProductCustomizer'));
 const MixMatch = lazy(() => import('@/components/MixMatch'));
 const MasonryGrid = lazy(() => import('@/components/AllProducts'));
 
+// Serve the home page from the CDN and rebuild it in the background at most every 5 minutes
+// (same lifetime as the campaign cache in lib/services/hoplixService.ts).
+export const revalidate = 300;
+
 export default function Home() {
   return (
     <main>

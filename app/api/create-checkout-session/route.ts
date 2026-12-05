@@ -12,12 +12,12 @@ import {
   priceCart,
 } from '@/lib/checkout';
 
-/** Loads the products of each campaign in the cart straight from Hoplix (never from the browser). */
+/** Loads the products of each campaign in the cart straight from Hoplix (never from the browser or a cache). */
 async function loadCatalog(campaignIds: string[]): Promise<Catalog> {
   const catalog: Catalog = new Map();
   await Promise.all(
     [...new Set(campaignIds)].map(async (campaignId) => {
-      const campaign = await hoplixService.getCampaign(campaignId);
+      const campaign = await hoplixService.getCampaign(campaignId, { fresh: true });
       const products = Array.isArray(campaign?.products) ? (campaign.products as CatalogProduct[]) : [];
       catalog.set(campaignId, products);
     }),

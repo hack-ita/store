@@ -271,6 +271,20 @@ export function decodeOrderItems(metadata: Record<string, string> | null | undef
 }
 
 /** Countries offered by the cart form, mapped to the ISO codes Hoplix expects. */
+export type HoplixOrderOutcome = 'created' | 'duplicate' | 'failed';
+
+/** Hoplix's message when an order with the same order_reference already exists. */
+const HOPLIX_DUPLICATE_ORDER = 'This order is already present in our systems';
+
+/** Reads a /create-order answer. Only "created" and "duplicate" mean Hoplix has the order. */
+export function hoplixOrderOutcome(response: unknown): HoplixOrderOutcome {
+  if (typeof response !== 'object' || response === null) return 'failed';
+  const { status, message } = response as { status?: unknown; message?: unknown };
+  if (status === 200) return 'created';
+  if (message === HOPLIX_DUPLICATE_ORDER) return 'duplicate';
+  return 'failed';
+}
+
 export const COUNTRY_CODE_MAP: Record<string, string> = {
   Italy: 'IT',
   France: 'FR',

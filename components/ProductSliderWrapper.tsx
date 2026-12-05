@@ -1,7 +1,4 @@
 // components/ProductSliderWrapper.tsx
-export const dynamic = 'force-dynamic';
-export const fetchCache = 'default-no-store';
-
 import { productService } from '@/lib/services/productService';
 import { hoplixService } from '@/lib/services/hoplixService';
 import { config } from '@/lib/config';
