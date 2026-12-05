@@ -4,16 +4,9 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import Image from 'next/image';
 
 const heroImages = [
-  {
-    id: 1,
-    src: '/images/hackita-slider.jpeg',
-    alt: 'Hero Image 1',
-  },
-  {
-    id: 2,
-    src: '/images/hackita-slider2.jpeg',
-    alt: 'Hero Image 2',
-  },
+  { id: 1, src: '/images/hero-hackita-1.webp', alt: 'Merch HackITA: t-shirt, cappellino e tazza nella postazione hacker' },
+  { id: 2, src: '/images/hero-hackita-2.webp', alt: 'T-shirt HackITA con tastiera e manette, cappellino e tazza' },
+  { id: 3, src: '/images/hero-hackita-3.webp', alt: 'Felpa, pantaloni e tazza HackITA alla scrivania' },
 ];
 
 export default function HeroSlider() {
