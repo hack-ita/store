@@ -3,6 +3,8 @@ import { hoplixService } from '@/lib/services/hoplixService';
 import { isValidCampaignId } from '@/lib/checkout';
 import { config } from '@/lib/config';
 
+const CAMPAIGN_CACHE_CONTROL = 'public, s-maxage=300, stale-while-revalidate=3600';
+
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -30,7 +32,8 @@ export async function GET(
     const campaign = await hoplixService.getCampaign(id);
     
     if (campaign) {
-      return NextResponse.json({ campaign });
+      // Same lifetime as the server-side campaign cache. Only for display: the checkout reprices from Hoplix.
+      return NextResponse.json({ campaign }, { headers: { 'Cache-Control': CAMPAIGN_CACHE_CONTROL } });
     } else {
       return NextResponse.json({ error: 'Campaign not found' }, { status: 404 });
     }

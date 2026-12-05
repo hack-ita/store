@@ -1,3 +1,10 @@
+import { unstable_cache } from 'next/cache';
+
+/** How long campaign data may be served from the Next.js data cache, in seconds. */
+export const CATALOG_REVALIDATE_SECONDS = 300;
+/** Cache tag of every cached campaign read: `revalidateTag('hoplix-catalog')` refreshes them all. */
+export const CATALOG_CACHE_TAG = 'hoplix-catalog';
+
 export interface HoplixProduct {
   'product-code': string;
   name: string;
@@ -315,56 +322,73 @@ class HoplixService {
     return response;
   }
 
-  async getCampaign(campaignId: string): Promise<HoplixCampaignDetail | null> {
+  /**
+   * A campaign with its products, or null when Hoplix has no such campaign or fails.
+   * Pages read it from a 5-minute cache. The checkout passes `fresh: true` so that it
+   * always charges the current Hoplix price.
+   */
+  async getCampaign(campaignId: string, options: { fresh?: boolean } = {}): Promise<HoplixCampaignDetail | null> {
     try {
-      console.log(`🔍 Fetching campaign: ${campaignId}`);
-      const response = await this.request<{ status: number; campaign?: HoplixCampaignDetail; message?: string }>(`/info-campaign/${this.pathSegment(campaignId)}`, {}, true);
-      
-      if (response.status === 200 && response.campaign) {
-        console.log(`✅ Found campaign: ${response.campaign.name}`);
-        return response.campaign;
-      }
-      
-      console.error('Failed to fetch campaign:', response.message);
-      return null;
+      return options.fresh ? await this.fetchCampaign(campaignId) : await this.cachedCampaign(campaignId);
     } catch (error) {
-      console.error('Error fetching campaign:', error);
+      console.error(`Error fetching campaign ${campaignId}:`, error);
       return null;
     }
   }
 
+  /** All campaigns of the account, from a 5-minute cache; [] when Hoplix fails. */
   async listCampaigns(): Promise<HoplixCampaign[]> {
     try {
-      console.log('📋 Listing all campaigns...');
-      // Hoplix answers with a bare array, an object holding "campaigns", or a single campaign.
-      const response = await this.request<
-        HoplixCampaign[] | (Partial<HoplixCampaign> & { campaigns?: HoplixCampaign[] })
-      >('/list-campaign', {});
-      
-      console.log('📋 Raw campaigns response type:', Array.isArray(response) ? 'Array' : typeof response);
-      
-      if (Array.isArray(response)) {
-        console.log(`✅ Found ${response.length} campaigns`);
-        return response;
-      }
-      
-      if (response && typeof response === 'object') {
-        if (response.campaigns && Array.isArray(response.campaigns)) {
-          console.log(`✅ Found ${response.campaigns.length} campaigns`);
-          return response.campaigns;
-        }
-        if (response.id_campaign || response.campaign_id) {
-          console.log(`✅ Found 1 campaign`);
-          return [response as HoplixCampaign];
-        }
-      }
-      
-      console.log('📋 No campaigns found, returning empty array');
-      return [];
+      return await this.cachedCampaignList();
     } catch (error) {
       console.error('Error listing campaigns:', error);
       return [];
     }
+  }
+
+  // Failures throw, so unstable_cache never stores them: the next request asks Hoplix again,
+  // and when a cached entry is stale the old value keeps being served until Hoplix answers.
+  private readonly cachedCampaign = unstable_cache(
+    (campaignId: string) => this.fetchCampaign(campaignId),
+    ['hoplix-campaign'],
+    { revalidate: CATALOG_REVALIDATE_SECONDS, tags: [CATALOG_CACHE_TAG] },
+  );
+
+  private readonly cachedCampaignList = unstable_cache(
+    () => this.fetchCampaignList(),
+    ['hoplix-campaign-list'],
+    { revalidate: CATALOG_REVALIDATE_SECONDS, tags: [CATALOG_CACHE_TAG] },
+  );
+
+  private async fetchCampaign(campaignId: string): Promise<HoplixCampaignDetail> {
+    const response = await this.request<{ status: number; campaign?: HoplixCampaignDetail; message?: string }>(
+      `/info-campaign/${this.pathSegment(campaignId)}`,
+      {},
+      true,
+    );
+    if (response.status === 200 && response.campaign) {
+      return response.campaign;
+    }
+    throw new Error(`Hoplix info-campaign answered ${response.status}: ${response.message ?? 'no campaign'}`);
+  }
+
+  private async fetchCampaignList(): Promise<HoplixCampaign[]> {
+    // Hoplix answers with a bare array, an object holding "campaigns", or a single campaign.
+    const response = await this.request<
+      HoplixCampaign[] | (Partial<HoplixCampaign> & { campaigns?: HoplixCampaign[]; message?: string })
+    >('/list-campaign', {}, true);
+    if (Array.isArray(response)) {
+      return response;
+    }
+    if (response && typeof response === 'object') {
+      if (Array.isArray(response.campaigns)) {
+        return response.campaigns;
+      }
+      if (response.id_campaign || response.campaign_id) {
+        return [response as HoplixCampaign];
+      }
+    }
+    throw new Error(`Hoplix list-campaign gave no campaigns: ${response?.message ?? 'unexpected answer'}`);
   }
 
   // ==================== ORDERS ====================

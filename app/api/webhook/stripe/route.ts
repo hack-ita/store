@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type Stripe from 'stripe';
 import { getStripe } from '@/lib/stripe';
-import { COUNTRY_CODE_MAP, decodeOrderItems, type OrderItem } from '@/lib/checkout';
+import { COUNTRY_CODE_MAP, decodeOrderItems, hoplixOrderOutcome, type HoplixOrderOutcome, type OrderItem } from '@/lib/checkout';
 
 // In-process deduplication: prevents double-processing if two webhook endpoints
 // (e.g. Stripe CLI + a registered Dashboard endpoint) fire for the same session.
 // Hoplix also rejects a second order with the same order_reference.
 const processedSessions = new Set<string>();
+
+/** Stays well under the function time limit, so a slow Hoplix still gets a 500 and a Stripe retry. */
+const HOPLIX_ORDER_TIMEOUT_MS = 20_000;
 
 export async function POST(request: NextRequest) {
   const body = await request.text();
@@ -98,6 +101,7 @@ export async function POST(request: NextRequest) {
   const productsForLog = JSON.stringify(order.products);
   console.log(`Creating Hoplix order ${orderReference} (${countryCode}): ${productsForLog}`);
 
+  let outcome: HoplixOrderOutcome = 'failed';
   try {
     const hoplixResponse = await fetch('https://api.hoplix.com/v1/create-order', {
       method: 'POST',
@@ -107,24 +111,33 @@ export async function POST(request: NextRequest) {
         secret: process.env.HOPLIX_API_SECRET,
         order,
       }),
+      signal: AbortSignal.timeout(HOPLIX_ORDER_TIMEOUT_MS),
     });
 
     const responseData = await hoplixResponse.json();
+    outcome = hoplixOrderOutcome(responseData);
 
-    if (responseData.status === 200) {
+    if (outcome === 'created') {
       console.log(
         `Hoplix order created for ${orderReference}: order-id ${responseData['order-id']}, total ${responseData.total}, shipping ${responseData['shipping-cost']}`,
       );
-    } else if (responseData.message === 'This order is already present in our systems') {
-      // Stripe can retry webhooks: treat a duplicate as a non-fatal warning.
+    } else if (outcome === 'duplicate') {
+      // Stripe can retry webhooks: Hoplix already has this order.
       console.warn(`Order already exists in Hoplix (duplicate webhook): ${orderReference}`);
     } else {
       console.error(
-        `Hoplix order creation FAILED for ${orderReference}: status ${responseData.status}, message ${responseData.message}, products ${productsForLog}`,
+        `Hoplix order creation FAILED for ${orderReference}: status ${responseData?.status}, message ${responseData?.message}, products ${productsForLog}`,
       );
     }
   } catch (error) {
     console.error(`Hoplix network error for ${orderReference}:`, error instanceof Error ? error.message : error);
+  }
+
+  if (outcome === 'failed') {
+    // The customer has paid: answer 500 so Stripe retries later (for up to 3 days). The fixed
+    // order_reference makes Hoplix refuse a second copy if this attempt did create the order.
+    processedSessions.delete(session.id);
+    return NextResponse.json({ error: 'Hoplix order not created yet' }, { status: 500 });
   }
 
   return NextResponse.json({ received: true });
