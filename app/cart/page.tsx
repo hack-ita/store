@@ -3,16 +3,13 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useCartStore } from '@/lib/cartStore';
+import { bundleDiscountedUnits, isBundleCartId } from '@/lib/checkout';
 
 export default function CheckoutPage() {
-  const router = useRouter();
-  
   const cartItems = useCartStore((state) => state.items);
   const removeItem = useCartStore((state) => state.removeItem);
   const updateQuantity = useCartStore((state) => state.updateQuantity);
-  const clearCart = useCartStore((state) => state.clearCart);
   
   const [formData, setFormData] = useState({
     firstName: '',
@@ -56,19 +53,33 @@ export default function CheckoutPage() {
     }
   }
 
-  const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const totalSaved = cartItems.reduce((sum, item) => {
-    if (item.originalPrice != null) {
-      return sum + (item.originalPrice - item.price) * item.quantity;
-    }
-    return sum;
-  }, 0);
+  // Same bundle rule the server charges: only complete MixMatch bundles keep the discount.
+  const discountedUnits = bundleDiscountedUnits(
+    cartItems.map((item) => ({
+      campaignId: item.campaignId,
+      quantity: item.quantity,
+      bundle: isBundleCartId(item.id),
+    })),
+  );
+  const lineTotals = cartItems.map((item, index) => {
+    const fullPrice = item.originalPrice ?? item.price;
+    const units = discountedUnits[index];
+    return units * item.price + (item.quantity - units) * fullPrice;
+  });
+  const lineTotalById = new Map(cartItems.map((item, index) => [item.id, lineTotals[index]]));
+  const subtotal = lineTotals.reduce((sum, value) => sum + value, 0);
+  const totalSaved = cartItems.reduce(
+    (sum, item, index) => sum + (item.originalPrice ?? item.price) * item.quantity - lineTotals[index],
+    0,
+  );
   const shipping = 0;
   const tax = 0;
   const total = subtotal + shipping + tax;
 
-  // Collect unique discount notes for display
-  const discountNotes = [...new Set(cartItems.map(i => i.discountNote).filter(Boolean))] as string[];
+  // Collect unique discount notes for display (only discounts that actually apply)
+  const discountNotes = [
+    ...new Set(cartItems.filter((_, index) => discountedUnits[index] > 0).map(i => i.discountNote).filter(Boolean)),
+  ] as string[];
 
   const handleQuantityUpdate = (id: string, newQuantity: number) => {
     if (newQuantity < 1) return;
@@ -138,16 +149,17 @@ export default function CheckoutPage() {
       const data = await response.json();
 
       if (data.url) {
-        clearCart();
+        // The cart is emptied on the success page: if the customer cancels on Stripe, it is still here.
         window.location.href = data.url;
       } else {
         console.error('Checkout API error:', data.error);
         throw new Error(data.error || 'No checkout URL received');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Checkout error:', error);
-      const msg = error?.message && !error.message.includes('fetch')
-        ? error.message
+      const message = error instanceof Error ? error.message : '';
+      const msg = message && !message.includes('fetch')
+        ? message
         : 'Si è verificato un errore. Riprova più tardi.';
       alert(msg);
     } finally {
@@ -266,7 +278,7 @@ export default function CheckoutPage() {
                           </div>
                           <div className="text-right">
                             <div className="font-semibold text-primary">
-                              €{(item.price * item.quantity).toFixed(2)}
+                              €{(lineTotalById.get(item.id) ?? item.price * item.quantity).toFixed(2)}
                             </div>
                             <button
                               onClick={() => handleRemoveItem(item.id)}
@@ -415,9 +427,9 @@ export default function CheckoutPage() {
                   <div className="mt-4 flex items-start gap-3 p-4 bg-primary/5 border border-primary/30 rounded-xl">
                     <span className="text-primary text-lg shrink-0">⚠️</span>
                     <div>
-                      <p className="text-sm font-semibold text-primary">Verifica l'indirizzo</p>
+                      <p className="text-sm font-semibold text-primary">Verifica l&apos;indirizzo</p>
                       <p className="text-sm text-dark/70 dark:text-light/70 mt-0.5">{addressWarning}</p>
-                      <p className="text-xs text-dark/50 dark:text-light/50 mt-1">Puoi procedere comunque, ma l'ordine potrebbe essere rifiutato dal sistema di spedizione.</p>
+                      <p className="text-xs text-dark/50 dark:text-light/50 mt-1">Puoi procedere comunque, ma l&apos;ordine potrebbe essere rifiutato dal sistema di spedizione.</p>
                     </div>
                   </div>
                 )}

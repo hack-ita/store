@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation';
 import { hoplixService } from '@/lib/services/hoplixService';
 import { parseColors } from '@/lib/colorUtils';
-import CategoryClient from '@/components/CategoryClient';
+import { config } from '@/lib/config';
+import CategoryClient, { type CategoryProduct } from '@/components/CategoryClient';
 
 // Initialize Hoplix service
 const apiKey = process.env.HOPLIX_API_KEY;
@@ -41,7 +42,7 @@ export default async function CategoryPage({
   console.log(`📋 Found ${campaigns?.length || 0} campaigns`);
 
   // Find campaign by URL or ID
-  let foundCampaign = campaigns?.find((c: any) =>
+  let foundCampaign = campaigns?.find((c) =>
     c.url === slug ||
     c.url?.includes(slug) ||
     slug.includes(c.url) ||
@@ -50,7 +51,7 @@ export default async function CategoryPage({
 
   // If not found by URL, try by name
   if (!foundCampaign) {
-    foundCampaign = campaigns?.find((c: any) =>
+    foundCampaign = campaigns?.find((c) =>
       c.name?.toLowerCase().replace(/\s+/g, '-') === slug ||
       c.name?.toLowerCase().includes(slug)
     );
@@ -63,13 +64,21 @@ export default async function CategoryPage({
 
   console.log(`✅ Found campaign: ${foundCampaign.name} (${foundCampaign.id_campaign})`);
 
-  // Get full campaign details with products
-  const campaignDetail = await hoplixService.getCampaign(foundCampaign.id_campaign);
-  const campaignProducts = campaignDetail?.products || [];
+  // Get full campaign details with products (excluded campaigns are not for sale)
+  const campaignId = foundCampaign.id_campaign || foundCampaign.campaign_id || foundCampaign.id;
+  if (!campaignId || config.excludedCampaigns.includes(campaignId)) {
+    notFound();
+  }
+  const campaignDetail = await hoplixService.getCampaign(campaignId);
+  if (!campaignDetail) {
+    console.log(`❌ Campaign details unavailable for ${campaignId}`);
+    notFound();
+  }
+  const campaignProducts = campaignDetail.products || [];
 
   // Transform campaign products directly — no allProducts lookup needed
-  const enrichedProducts = campaignProducts
-    .map((p: any) => {
+  const enrichedProducts: CategoryProduct[] = campaignProducts
+    .map((p): CategoryProduct => {
       // Build image URLs directly from preview data (same logic as productService)
       const baseImage = getBaseImageFromPreview(p.preview);
       const firstColor = p['product-color']?.split(',')[0]?.trim().toLowerCase() || 'black';
@@ -96,7 +105,7 @@ export default async function CategoryPage({
         id: p['product-id'],
         name: p['product-name'],
         slug: productSlug,
-        price: parseFloat(p['product-price']) || 0,
+        price: parseFloat(String(p['product-price'])) || 0,
         originalPrice: null,
         image: mainImage,
         images: images,
@@ -114,9 +123,10 @@ export default async function CategoryPage({
         reviews: 0,
         inStock: true,
         productCode: p['product-code'],
+        campaignId,
       };
     })
-    .filter((p: any) => p && p.name);
+    .filter((p) => p && p.name);
 
   console.log(`📦 Built ${enrichedProducts.length} products for category`);
 
@@ -124,7 +134,6 @@ export default async function CategoryPage({
     <CategoryClient
       initialCampaign={campaignDetail}
       initialProducts={enrichedProducts}
-      slug={slug}
     />
   );
 }

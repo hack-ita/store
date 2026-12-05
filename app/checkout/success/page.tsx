@@ -1,16 +1,26 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { useCartStore } from '@/lib/cartStore';
 
 // Component that uses useSearchParams must be wrapped in Suspense
 function SuccessContent() {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get('session_id');
-  
-  // You can add your verification logic here
-  // For now, we'll just show success
+  const clearCart = useCartStore((state) => state.clearCart);
+
+  // Stripe sends the customer here only after a completed payment: now the cart can go.
+  // Wait for the saved cart to be loaded first, or it would come back right after.
+  useEffect(() => {
+    if (!sessionId) return;
+    if (useCartStore.persist.hasHydrated()) {
+      clearCart();
+      return;
+    }
+    return useCartStore.persist.onFinishHydration(() => clearCart());
+  }, [sessionId, clearCart]);
   
   return (
     <main className="min-h-screen bg-light dark:bg-dark py-20 px-5 mt-32 bg-mask">

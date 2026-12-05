@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { hoplixService } from '@/lib/services/hoplixService';
+import { isValidCampaignId } from '@/lib/checkout';
+import { config } from '@/lib/config';
 
 export async function GET(
   request: Request,
@@ -17,7 +19,13 @@ export async function GET(
   try {
     // ✅ IMPORTANT: Must await params in Next.js 16
     const { id } = await params;
-    
+
+    // The id ends up in the Hoplix URL path: accept only plain campaign ids/slugs,
+    // and never serve campaigns the store excludes site-wide.
+    if (!isValidCampaignId(id) || config.excludedCampaigns.includes(id)) {
+      return NextResponse.json({ error: 'Campaign not found' }, { status: 404 });
+    }
+
     console.log(`🔍 API route fetching campaign: ${id}`);
     const campaign = await hoplixService.getCampaign(id);
     

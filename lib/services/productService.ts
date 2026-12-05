@@ -1,5 +1,5 @@
 import { config, getActiveCampaignIds } from '@/lib/config';
-import { hoplixService, HoplixProduct } from './hoplixService';
+import { hoplixService, type HoplixCampaignDetail, type HoplixProduct } from './hoplixService';
 import { parseColors, type ColorInfo } from '@/lib/colorUtils';
 
 export interface AppProduct {
@@ -133,10 +133,10 @@ if (config.hoplixApiKey && config.hoplixApiSecret) {
 }
 
 // Shared helper to transform campaign products into AppProduct[]
-function transformCampaignProducts(campaign: any, campaignId: string): AppProduct[] {
+function transformCampaignProducts(campaign: HoplixCampaignDetail | null, campaignId: string): AppProduct[] {
   if (!campaign || !campaign.products) return [];
 
-  return campaign.products.map((product: any) => {
+  return campaign.products.map((product) => {
     const baseImage = getBaseImageFromPreview(product.preview);
     const colors = parseColors(product['product-color'] || '');
     const sizes = parseSizes(product['product-size'] || '');
@@ -157,7 +157,7 @@ function transformCampaignProducts(campaign: any, campaignId: string): AppProduc
       slug: slug,
       image: mainImage,
       images: allImages.length > 0 ? allImages : [mainImage],
-      price: parseFloat(product['product-price']),
+      price: parseFloat(String(product['product-price'])),
       originalPrice: null,
       category: campaign.name || 'Featured',
       categorySlug: (campaign.name || 'featured').toLowerCase().replace(/\s+/g, '-'),
@@ -203,7 +203,7 @@ export const productService = {
         const allCampaigns = await hoplixService.listCampaigns();
         
         // Hoplix returns status in Italian: "attiva" = active, "eliminata" = deleted
-        const validCampaigns = allCampaigns.filter((c: any) => {
+        const validCampaigns = allCampaigns.filter((c) => {
           const status = (c.status || '').toLowerCase().trim();
           if (status !== 'attiva') {
             console.log(`⏭️ Skipping campaign "${c.name}" (${c.id_campaign}) - status: "${c.status}"`);
@@ -213,8 +213,8 @@ export const productService = {
         });
         
         activeIds = validCampaigns
-          .map((c: any) => c.id_campaign || c.campaign_id || c.id || c.url)
-          .filter(Boolean);
+          .map((c) => c.id_campaign || c.campaign_id || c.id || c.url)
+          .filter((id): id is string => Boolean(id));
         
         // Apply excluded filter
         activeIds = activeIds.filter((id: string) => !config.excludedCampaigns.includes(id));

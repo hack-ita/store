@@ -66,7 +66,7 @@ export default function WishlistPage() {
             La tua wishlist è vuota
           </h1>
           <p className="text-dark/70 dark:text-light/70 mb-8">
-            Aggiungi i tuoi prodotti preferiti alla wishlist cliccando sull'icona del cuore
+            Aggiungi i tuoi prodotti preferiti alla wishlist cliccando sull&apos;icona del cuore
           </p>
           <Link
             href="/"

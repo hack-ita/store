@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Oswald, Ubuntu } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/Header";
+import StoreHydration from "@/components/StoreHydration";
 import Footer from "@/components/Footer";
 import NavigationProgress from "@/components/NavigationProgress";
 
@@ -50,6 +51,7 @@ export default function RootLayout({
         )}
       </head>
       <body className="antialiased bg-light text-dark dark:bg-dark dark:text-light flex flex-col">
+        <StoreHydration />
         <NavigationProgress />
         <Header />
         <main>

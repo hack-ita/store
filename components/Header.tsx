@@ -2,38 +2,40 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import {useState, useEffect} from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useCartStore } from '@/lib/cartStore';
 import { useWishlistStore } from "@/lib/wishlistStore";
 
+type Theme = 'light' | 'dark';
+
+// The theme lives in sessionStorage and on <html class="dark">; the selector reads it as an external store.
+const themeListeners = new Set<() => void>();
+
+function readTheme(): Theme {
+    return sessionStorage.getItem('theme') === 'light' ? 'light' : 'dark';
+}
+
+function subscribeTheme(listener: () => void) {
+    themeListeners.add(listener);
+    return () => {
+        themeListeners.delete(listener);
+    };
+}
+
+function applyTheme(newTheme: Theme) {
+    document.documentElement.classList.toggle('dark', newTheme === 'dark');
+    sessionStorage.setItem('theme', newTheme);
+    themeListeners.forEach((listener) => listener());
+}
+
 export default function Header() {
-    const [theme, setTheme] = useState<'light' | 'dark'>('dark');
+    const theme = useSyncExternalStore<Theme>(subscribeTheme, readTheme, () => 'dark');
     const cartItemsCount = useCartStore((state) => state.getTotalItems());
     const wishlistCount = useWishlistStore((state) => state.getTotalItems());
 
-    const applyTheme = (newTheme: 'light' | 'dark') => {
-        const html = document.documentElement;
-        
-        if (newTheme === 'dark') {
-            html.classList.add('dark');
-        } else {
-            html.classList.remove('dark');
-        }
-        
-        sessionStorage.setItem('theme', newTheme);
-    };
-
-    const handleThemeChange = (newTheme: 'light' | 'dark') => {
-        setTheme(newTheme);
-        applyTheme(newTheme);
-    };
-
+    // Apply the stored theme (dark by default) once the page is in the browser.
     useEffect(() => {
-        if (typeof window !== 'undefined') {
-            const storedTheme = sessionStorage.getItem('theme') as 'light' | 'dark' || 'dark';
-            setTheme(storedTheme);
-            applyTheme(storedTheme);
-        }
+        applyTheme(readTheme());
     }, []);
 
     useEffect(() => {
@@ -80,7 +82,7 @@ export default function Header() {
               id="theme-selector"
               className="appearance-none p-3 rounded-md border border-dark/20 bg-light text-dark dark:bg-dark dark:text-light dark:border-light/20 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
               value={theme}
-              onChange={(e) => handleThemeChange(e.target.value as 'light' | 'dark')}
+              onChange={(e) => applyTheme(e.target.value === 'light' ? 'light' : 'dark')}
             >
               <option value="light">Chiaro</option>
               <option value="dark">Scuro</option>
