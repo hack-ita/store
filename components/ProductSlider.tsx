@@ -71,7 +71,7 @@ export default function ProductSlider({
         {title && (
           <div className="text-center">
             <h2 className="font-heading text-[max(40px,min(60px,4vw))] font-bold text-dark dark:text-light">
-              <span className={red ? 'text-dark dark:text-light' : 'text-primary'}>{title}</span> Products
+              <span className={red ? 'text-dark dark:text-light' : 'text-primary'}>{title}</span> Prodotti
             </h2>
             {subtitle && (
               <p className="text-dark/70 dark:text-light/70 mt-4 max-w-2xl mx-auto">

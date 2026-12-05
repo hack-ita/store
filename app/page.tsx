@@ -1,5 +1,6 @@
 import { Suspense, lazy } from 'react';
 import HeroSlider from '@/components/HeroSlider';
+import TrustBar from '@/components/TrustBar';
 import ProductSliderWrapper from '@/components/ProductSliderWrapper';
 import CampaignSection from '@/components/CampaignSection';
 import {
@@ -24,14 +25,18 @@ export default function Home() {
     <main>
       <HeroSlider />
       
+      <div id="prodotti" className="scroll-mt-28">
       <Suspense fallback={<ProductSliderSkeleton />}>
         <ProductSliderWrapper
-          title="Ultime"
-          subtitle="Scopri le ultime novità del nostro store"
+          title="Ultimi"
+          subtitle="Le ultime novità dello shop"
           showWishlist={true}
           campaignIds={["00576556", "00576559", "00576585"]}
         />
       </Suspense>
+      </div>
+
+      <TrustBar />
       
       <div>
         <Suspense fallback={<ProductCustomizerSkeleton />}>

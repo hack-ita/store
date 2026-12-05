@@ -85,6 +85,7 @@ export default function HeroSlider() {
   }
 
   return (
+    <div className="relative">
     <section
       className="relative w-full aspect-video mt-31 lg:mt-0 lg:aspect-auto lg:h-screen overflow-hidden touch-pan-y select-none"
       onWheel={handleWheel}
@@ -158,5 +159,22 @@ export default function HeroSlider() {
         </>
       )}
     </section>
+
+      {/* Title block: over the left side of the picture on desktop, under it on phones (the picture is short there). */}
+      <div className="px-5 py-8 lg:absolute lg:inset-y-0 lg:left-0 lg:w-1/2 lg:flex lg:flex-col lg:justify-center lg:pl-16 lg:pr-10 lg:py-0 lg:bg-gradient-to-r lg:from-black/85 lg:via-black/50 lg:to-transparent lg:pointer-events-none">
+        <h1 className="font-heading text-4xl lg:text-7xl font-bold uppercase leading-none text-dark dark:text-light lg:text-light">
+          Hack<span className="text-primary">ITA</span> Shop
+        </h1>
+        <p className="mt-4 max-w-md text-lg text-dark/80 dark:text-light/80 lg:text-light/85">
+          Il merch ufficiale di HackITA: t-shirt, felpe, canotte e quaderni per chi vive di terminale.
+        </p>
+        <a
+          href="#prodotti"
+          className="mt-6 inline-block self-start rounded-md bg-primary px-6 py-3 font-bold uppercase text-light transition-opacity hover:opacity-90 lg:pointer-events-auto"
+        >
+          Scopri i prodotti
+        </a>
+      </div>
+    </div>
   );
 }
