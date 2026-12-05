@@ -47,7 +47,6 @@ function ProgressBar() {
   // Complete bar when pathname changes (navigation finished)
   useEffect(() => {
     complete();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
   // Intercept link clicks to start the bar

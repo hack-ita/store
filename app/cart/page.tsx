@@ -3,17 +3,13 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useCartStore } from '@/lib/cartStore';
 import { bundleDiscountedUnits, isBundleCartId } from '@/lib/checkout';
 
 export default function CheckoutPage() {
-  const router = useRouter();
-  
   const cartItems = useCartStore((state) => state.items);
   const removeItem = useCartStore((state) => state.removeItem);
   const updateQuantity = useCartStore((state) => state.updateQuantity);
-  const clearCart = useCartStore((state) => state.clearCart);
   
   const [formData, setFormData] = useState({
     firstName: '',
@@ -153,16 +149,17 @@ export default function CheckoutPage() {
       const data = await response.json();
 
       if (data.url) {
-        clearCart();
+        // The cart is emptied on the success page: if the customer cancels on Stripe, it is still here.
         window.location.href = data.url;
       } else {
         console.error('Checkout API error:', data.error);
         throw new Error(data.error || 'No checkout URL received');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Checkout error:', error);
-      const msg = error?.message && !error.message.includes('fetch')
-        ? error.message
+      const message = error instanceof Error ? error.message : '';
+      const msg = message && !message.includes('fetch')
+        ? message
         : 'Si è verificato un errore. Riprova più tardi.';
       alert(msg);
     } finally {
@@ -430,9 +427,9 @@ export default function CheckoutPage() {
                   <div className="mt-4 flex items-start gap-3 p-4 bg-primary/5 border border-primary/30 rounded-xl">
                     <span className="text-primary text-lg shrink-0">⚠️</span>
                     <div>
-                      <p className="text-sm font-semibold text-primary">Verifica l'indirizzo</p>
+                      <p className="text-sm font-semibold text-primary">Verifica l&apos;indirizzo</p>
                       <p className="text-sm text-dark/70 dark:text-light/70 mt-0.5">{addressWarning}</p>
-                      <p className="text-xs text-dark/50 dark:text-light/50 mt-1">Puoi procedere comunque, ma l'ordine potrebbe essere rifiutato dal sistema di spedizione.</p>
+                      <p className="text-xs text-dark/50 dark:text-light/50 mt-1">Puoi procedere comunque, ma l&apos;ordine potrebbe essere rifiutato dal sistema di spedizione.</p>
                     </div>
                   </div>
                 )}

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { hoplixService } from '@/lib/services/hoplixService';
-import { config, filterCampaignIds } from '@/lib/config';
+import { config } from '@/lib/config';
 
 const apiKey = process.env.HOPLIX_API_KEY;
 const apiSecret = process.env.HOPLIX_API_SECRET;
@@ -18,7 +18,7 @@ export async function GET() {
     const campaigns = await hoplixService.listCampaigns();
     
     // Use the centralized config filtering (which includes always-excluded campaigns 00560566 and 00542388)
-    const filteredCampaigns = campaigns.filter((campaign: any) => {
+    const filteredCampaigns = campaigns.filter((campaign) => {
       const campaignId = campaign.id_campaign || campaign.campaign_id || campaign.id || campaign.url;
       if (!campaignId) return false;
       

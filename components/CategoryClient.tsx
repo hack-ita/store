@@ -3,16 +3,17 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import ProductCard from './ProductCard';
+import type { HoplixCampaignDetail } from '@/lib/services/hoplixService';
+import type { AppProduct } from '@/lib/services/productService';
+
+export type CategoryProduct = Omit<AppProduct, 'baseCost'>;
 
 interface CategoryClientProps {
-  initialCampaign: any;
-  initialProducts: any[];
-  slug: string;
+  initialCampaign: HoplixCampaignDetail;
+  initialProducts: CategoryProduct[];
 }
 
-export default function CategoryClient({ initialCampaign, initialProducts, slug }: CategoryClientProps) {
-  const [campaign] = useState(initialCampaign);
-  const [products, setProducts] = useState(initialProducts);
+export default function CategoryClient({ initialCampaign: campaign, initialProducts: products }: CategoryClientProps) {
   const [sortBy, setSortBy] = useState<'price-asc' | 'price-desc' | 'name-asc' | 'name-desc'>('name-asc');
 
   useEffect(() => {
@@ -98,7 +99,7 @@ export default function CategoryClient({ initialCampaign, initialProducts, slug 
           <div className="flex justify-end mb-6">
             <select 
               value={sortBy} 
-              onChange={(e) => setSortBy(e.target.value as any)} 
+              onChange={(e) => setSortBy(e.target.value as typeof sortBy)} 
               className="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-dark dark:text-light focus:outline-none focus:border-primary"
             >
               <option value="name-asc">Nome: A → Z</option>

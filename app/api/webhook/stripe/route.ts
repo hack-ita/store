@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import Stripe from 'stripe';
+import type Stripe from 'stripe';
+import { getStripe } from '@/lib/stripe';
 import { COUNTRY_CODE_MAP, decodeOrderItems, type OrderItem } from '@/lib/checkout';
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 // In-process deduplication: prevents double-processing if two webhook endpoints
 // (e.g. Stripe CLI + a registered Dashboard endpoint) fire for the same session.
@@ -18,6 +17,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
   }
 
+  const stripe = getStripe();
   let event: Stripe.Event;
   try {
     event = stripe.webhooks.constructEvent(body, sig, webhookSecret);

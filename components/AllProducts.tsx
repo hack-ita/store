@@ -2,7 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import ProductCard from './ProductCard';
-import { useCartStore } from '@/lib/cartStore';
+import type { HoplixCampaign, HoplixCampaignProduct } from '@/lib/services/hoplixService';
+
+type CampaignResponse = { campaign?: { name?: string; products?: HoplixCampaignProduct[] } };
 
 interface MasonryProduct {
   id: string;
@@ -47,7 +49,7 @@ function getBaseImageFromPreview(preview: Array<Record<string, string>> | undefi
   return key ? preview[0][key] : '';
 }
 
-function transformProduct(p: any, campaignId: string, campaignName?: string): MasonryProduct {
+function transformProduct(p: HoplixCampaignProduct, campaignId: string, campaignName?: string): MasonryProduct {
   const baseImage = getBaseImageFromPreview(p.preview);
   const firstColor = p['product-color']?.split(',')[0]?.trim().toLowerCase() || 'black';
   const mainImage = buildImageUrl(baseImage, firstColor) || baseImage || '/images/hero-1.png';
@@ -71,13 +73,13 @@ function transformProduct(p: any, campaignId: string, campaignName?: string): Ma
     id: p['product-id'],
     name: p['product-name'],
     slug: (p['product-name'] || '').toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-'),
-    price: parseFloat(p['product-price']) || 0,
+    price: parseFloat(String(p['product-price'])) || 0,
     image: mainImage,
     originalPrice: null,
     badge,
     badgeColor,
     rating: 4.5,
-    reviews: Math.floor(Math.random() * 100) + 10,
+    reviews: 0,
     campaignId,
     productCode: p['product-code'],
     campaignName,
@@ -120,8 +122,6 @@ export default function MasonryGrid({
   subtitle, 
   pageSize = 12,
   showWishlist = false,
-  onWishlistToggle,
-  wishlistItems = [],
   campaignIds,
 }: MasonryGridProps) {
   const [products, setProducts] = useState<MasonryProduct[]>([]);
@@ -146,11 +146,12 @@ export default function MasonryGrid({
               try {
                 const res = await fetch(`/api/campaigns/${campaignId}`);
                 if (!res.ok) return [];
-                const data = await res.json();
+                const data: CampaignResponse = await res.json();
+                const campaign = data.campaign;
                 
-                if (data.campaign?.products) {
-                  return data.campaign.products.map((p: any) => 
-                    transformProduct(p, campaignId, data.campaign.name)
+                if (campaign?.products) {
+                  return campaign.products.map((p) => 
+                    transformProduct(p, campaignId, campaign.name)
                   );
                 }
                 return [];
@@ -184,7 +185,7 @@ export default function MasonryGrid({
           
           const campaignsData = await listRes.json();
           
-          let campaigns: any[] = [];
+          let campaigns: HoplixCampaign[] = [];
           if (Array.isArray(campaignsData)) campaigns = campaignsData;
           else if (Array.isArray(campaignsData.campaigns)) campaigns = campaignsData.campaigns;
           else if (Array.isArray(campaignsData.data)) campaigns = campaignsData.data;
@@ -199,18 +200,19 @@ export default function MasonryGrid({
           console.log(`📋 Found ${campaigns.length} campaigns`);
           
           const results = await Promise.allSettled(
-            campaigns.map(async (campaign: any) => {
+            campaigns.map(async (campaign) => {
               const campaignId = campaign.id_campaign || campaign.campaign_id || campaign.id || campaign.url;
               if (!campaignId) return [];
               
               try {
                 const res = await fetch(`/api/campaigns/${campaignId}`);
                 if (!res.ok) return [];
-                const data = await res.json();
+                const data: CampaignResponse = await res.json();
+                const detail = data.campaign;
                 
-                if (data.campaign?.products) {
-                  return data.campaign.products.map((p: any) => 
-                    transformProduct(p, campaignId, campaign.name || data.campaign.name)
+                if (detail?.products) {
+                  return detail.products.map((p) => 
+                    transformProduct(p, campaignId, campaign.name || detail.name)
                   );
                 }
                 return [];
@@ -246,14 +248,6 @@ export default function MasonryGrid({
     
     fetchAllCampaignProducts();
   }, [campaignIds]);
-
-  const handleWishlistToggle = (productId: string, e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (onWishlistToggle) {
-      onWishlistToggle(productId);
-    }
-  };
 
   const handleLoadMore = () => {
     setLoadingMore(true);

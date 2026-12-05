@@ -5,6 +5,9 @@ import Image from 'next/image';
 import { useCartStore } from '@/lib/cartStore';
 import { parseColors, type ColorInfo } from '@/lib/colorUtils';
 import { BUNDLE_DISCOUNT, MIXMATCH_SLOT_CAMPAIGNS } from '@/lib/checkout';
+import type { HoplixCampaignProduct } from '@/lib/services/hoplixService';
+
+type SourcedProduct = HoplixCampaignProduct & { _campaignId: string };
 
 interface MixMatchProduct {
   id: string;
@@ -216,14 +219,14 @@ export default function MixMatch() {
           slot.campaignIds.map(async (campaignId) => {
             const res = await fetch(`/api/campaigns/${campaignId}`);
             if (!res.ok) throw new Error(`Failed to fetch campaign ${campaignId}`);
-            const data = await res.json();
+            const data: { campaign?: { products?: HoplixCampaignProduct[] } } = await res.json();
             // Tag each product with its source campaign so we don't merge IDs
-            return (data.campaign?.products || []).map((p: any) => ({ ...p, _campaignId: campaignId }));
+            return (data.campaign?.products || []).map((p): SourcedProduct => ({ ...p, _campaignId: campaignId }));
           })
         );
 
-        const allProducts: any[] = results
-          .filter((r): r is PromiseFulfilledResult<any[]> => r.status === 'fulfilled')
+        const allProducts: SourcedProduct[] = results
+          .filter((r): r is PromiseFulfilledResult<SourcedProduct[]> => r.status === 'fulfilled')
           .flatMap(r => r.value);
 
         if (allProducts.length === 0) {
@@ -231,14 +234,14 @@ export default function MixMatch() {
           return;
         }
 
-        const transformed: MixMatchProduct[] = allProducts.map((p: any) => {
+        const transformed: MixMatchProduct[] = allProducts.map((p) => {
           const baseImage = getBaseImageFromPreview(p.preview);
           const firstColor = p['product-color']?.split(',')[0]?.trim().toLowerCase() || 'black';
           const mainImage = buildImageUrl(baseImage, firstColor) || baseImage || FALLBACK_IMAGE;
 
           const colors = parseColors(p['product-color'] || '');
 
-          const sizes = (p['product-size'] || '').split(',').map((s: string) => s.trim()).filter(Boolean);
+          const sizes = (p['product-size'] || '').split(',').map((s) => s.trim()).filter(Boolean);
 
           if (colors.length === 0) colors.push({ name: 'Black', code: '#000000', imageKey: 'black' });
           if (sizes.length === 0) sizes.push('M');
@@ -247,7 +250,7 @@ export default function MixMatch() {
             id: p['product-id'],
             name: p['product-name'],
             slug: p['product-name'].toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-'),
-            price: parseFloat(p['product-price']),
+            price: parseFloat(String(p['product-price'])),
             image: mainImage,
             baseImage,
             colors,
@@ -269,8 +272,8 @@ export default function MixMatch() {
 
         setProducts(prev => ({ ...prev, [slot.type]: unique }));
         
-        // AUTO-SELECT first product with its first color and size
-        if (unique.length > 0 && !selections[slot.type]) {
+        // AUTO-SELECT first product with its first color and size, unless the slot is already chosen
+        if (unique.length > 0) {
           const firstProduct = unique[0];
           const firstColor = firstProduct.colors[0];
           const firstSize = firstProduct.sizes[0];
@@ -278,7 +281,7 @@ export default function MixMatch() {
             ? buildImageUrl(firstProduct.baseImage, firstColor.imageKey) || firstProduct.baseImage || FALLBACK_IMAGE
             : firstProduct.image;
           
-          setSelections(prev => ({
+          setSelections(prev => prev[slot.type] ? prev : ({
             ...prev,
             [slot.type]: {
               product: firstProduct,
@@ -348,7 +351,8 @@ export default function MixMatch() {
     setOpenPicker(null);
   }
 
-  const SummaryContent = () => (
+  // A plain element (not a component defined during render), shown in two places.
+  const summaryContent = (
     <div className="space-y-4">
       <div className="flex flex-col gap-2 text-sm">
         {SLOTS.map((slot) => {
@@ -572,7 +576,7 @@ export default function MixMatch() {
               })}
 
               <div className="hidden lg:block bg-white dark:bg-dark rounded-2xl border border-dark/10 dark:border-light/10 p-5">
-                <SummaryContent />
+                {summaryContent}
               </div>
             </div>
 
@@ -616,7 +620,7 @@ export default function MixMatch() {
               </div>
 
               <div className="lg:hidden">
-                <SummaryContent />
+                {summaryContent}
               </div>
             </div>
 

@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { useCartStore } from '@/lib/cartStore'; // Add this import
-import { parseColors, getColorHex, type ColorInfo } from '@/lib/colorUtils';
+import { parseColors, type ColorInfo } from '@/lib/colorUtils';
 
 // Types for API data
 interface HoplixProduct {

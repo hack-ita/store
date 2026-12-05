@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useCartStore } from '@/lib/cartStore';
@@ -252,20 +252,18 @@ function stripHtml(html: string): string {
   return html.replace(/<[^>]*>/g, '').trim();
 }
 
+const subscribeNothing = () => () => {};
+
 // ─── Main Section Component ────────────────────────────────────────────
 export default function CampaignSectionClient({
   products,
   title,
   subtitle,
   campaignId,
-  showWishlist = false,
 }: CampaignSectionClientProps) {
-  const [isClient, setIsClient] = useState(false);
+  // false while rendering on the server and during hydration, true afterwards
+  const isClient = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const sectionRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
 
   const hasProducts = products.length > 0;
 

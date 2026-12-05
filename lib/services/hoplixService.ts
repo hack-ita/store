@@ -115,9 +115,28 @@ export interface OrderInfo {
   }>;
 }
 
+/** One product of a campaign, as /info-campaign returns it. */
+export interface HoplixCampaignProduct {
+  'product-id': string;
+  'product-code': string;
+  'product-name': string;
+  'product-price': string | number;
+  'product-color'?: string;
+  'product-size'?: string;
+  preview?: Array<Record<string, string>>;
+}
+
+/** A campaign with its products, as /info-campaign returns it. */
+export interface HoplixCampaignDetail {
+  name: string;
+  description?: string;
+  products?: HoplixCampaignProduct[];
+}
+
 export interface HoplixCampaign {
   id_campaign?: string;
   campaign_id?: string;
+  id?: string;
   name: string;
   url: string;
   description?: string;
@@ -131,6 +150,13 @@ export interface HoplixCampaign {
     price: string;
     colors: string;
   }>;
+}
+
+export interface HoplixOrderSummary {
+  'order-id': string;
+  'order-status': string;
+  'shipping-code': string;
+  'tracking-url': string;
 }
 
 class HoplixService {
@@ -159,7 +185,7 @@ class HoplixService {
     return this.initialized && !!(this.apiKey && this.apiSecret);
   }
 
-  private async request<T>(endpoint: string, data: any = {}, noCache: boolean = false): Promise<T> {
+  private async request<T>(endpoint: string, data: Record<string, unknown> = {}, noCache: boolean = false): Promise<T> {
     if (!this.isConfigured()) {
       throw new Error('Hoplix API not configured. Please check your API credentials.');
     }
@@ -210,7 +236,7 @@ class HoplixService {
       let responseData;
       try {
         responseData = JSON.parse(text);
-      } catch (parseError) {
+      } catch {
         console.error('❌ Failed to parse JSON:', text.substring(0, 200));
         throw new Error('Invalid JSON response from API');
       }
@@ -242,7 +268,7 @@ class HoplixService {
   async getAllProducts(): Promise<HoplixProduct[]> {
     try {
       console.log('🌐 Making API request to /product-list');
-      const response = await this.request<any>('/product-list', {});
+      const response = await this.request<HoplixProductResponse>('/product-list', {});
       
       console.log('📡 Raw response:', JSON.stringify(response).substring(0, 500));
       
@@ -289,10 +315,10 @@ class HoplixService {
     return response;
   }
 
-  async getCampaign(campaignId: string): Promise<any> {
+  async getCampaign(campaignId: string): Promise<HoplixCampaignDetail | null> {
     try {
       console.log(`🔍 Fetching campaign: ${campaignId}`);
-      const response = await this.request<any>(`/info-campaign/${this.pathSegment(campaignId)}`, {}, true);
+      const response = await this.request<{ status: number; campaign?: HoplixCampaignDetail; message?: string }>(`/info-campaign/${this.pathSegment(campaignId)}`, {}, true);
       
       if (response.status === 200 && response.campaign) {
         console.log(`✅ Found campaign: ${response.campaign.name}`);
@@ -307,10 +333,13 @@ class HoplixService {
     }
   }
 
-  async listCampaigns(): Promise<any[]> {
+  async listCampaigns(): Promise<HoplixCampaign[]> {
     try {
       console.log('📋 Listing all campaigns...');
-      const response = await this.request<any>('/list-campaign', {});
+      // Hoplix answers with a bare array, an object holding "campaigns", or a single campaign.
+      const response = await this.request<
+        HoplixCampaign[] | (Partial<HoplixCampaign> & { campaigns?: HoplixCampaign[] })
+      >('/list-campaign', {});
       
       console.log('📋 Raw campaigns response type:', Array.isArray(response) ? 'Array' : typeof response);
       
@@ -326,7 +355,7 @@ class HoplixService {
         }
         if (response.id_campaign || response.campaign_id) {
           console.log(`✅ Found 1 campaign`);
-          return [response];
+          return [response as HoplixCampaign];
         }
       }
       
@@ -384,17 +413,15 @@ class HoplixService {
   }
 
   async getOrderInfo(orderId: string): Promise<{ status: number; 'order-info'?: OrderInfo; message?: string }> {
-    const response = await this.request<any>(`/order-info/${this.pathSegment(orderId)}`, {});
+    const response = await this.request<{ status: number; 'order-info'?: OrderInfo; message?: string }>(
+      `/order-info/${this.pathSegment(orderId)}`,
+      {},
+    );
     return response;
   }
 
-  async listOrders(): Promise<Array<{
-    'order-id': string;
-    'order-status': string;
-    'shipping-code': string;
-    'tracking-url': string;
-  }>> {
-    const response = await this.request<any>('/list-orders', {});
+  async listOrders(): Promise<HoplixOrderSummary[]> {
+    const response = await this.request<{ status: number; 'order-list'?: HoplixOrderSummary[] }>('/list-orders', {});
     
     if (response.status === 200 && response['order-list']) {
       return response['order-list'];
@@ -404,15 +431,18 @@ class HoplixService {
   }
 
   async cancelOrder(orderId: string): Promise<{ status: number; message?: string }> {
-    const response = await this.request<any>(`/cancel-order/${this.pathSegment(orderId)}`, {});
+    const response = await this.request<{ status: number; message?: string }>(
+      `/cancel-order/${this.pathSegment(orderId)}`,
+      {},
+    );
     return response;
   }
 
   async getOrderStatusList(): Promise<Array<{ status: string; meaning: string }>> {
-    const response = await this.request<any>('/status-order-list', {});
+    const response = await this.request<unknown>('/status-order-list', {});
     
     if (Array.isArray(response)) {
-      return response;
+      return response as Array<{ status: string; meaning: string }>;
     }
     
     return [];

@@ -25,32 +25,22 @@ interface ProductSliderProps {
 
 export default function ProductSlider({ 
   products: externalProducts,
-  category = "Nuovi Arrivi", 
   title = "Categoria Prodotti",
   subtitle = "Scopri i nostri prodotti tecnologici",
   red = false,
   showWishlist = false,
-  onWishlistToggle,
-  wishlistItems = []
 }: ProductSliderProps) {
   
   const [hasEnoughProducts, setHasEnoughProducts] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
   
   const filteredProducts = useMemo(() => {
     if (externalProducts) return externalProducts;
     return [];
   }, [externalProducts]);
   
-  const isInWishlist = useMemo(() => {
-    return (productId: string) => wishlistItems.includes(productId);
-  }, [wishlistItems]);
-  
   useEffect(() => {
     const checkScreenSize = () => {
-      const mobile = window.innerWidth < 1024;
-      setIsMobile(mobile);
-      const threshold = mobile ? 2 : 4;
+      const threshold = window.innerWidth < 1024 ? 2 : 4;
       setHasEnoughProducts(filteredProducts.length > threshold);
     };
     
@@ -58,14 +48,6 @@ export default function ProductSlider({
     window.addEventListener('resize', checkScreenSize);
     return () => window.removeEventListener('resize', checkScreenSize);
   }, [filteredProducts.length]);
-
-  const handleWishlistToggle = (productId: string, e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (onWishlistToggle) {
-      onWishlistToggle(productId);
-    }
-  };
 
   const prevRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -129,10 +111,8 @@ export default function ProductSlider({
               modules={[Navigation, Autoplay]}
               spaceBetween={20}
               slidesPerView={2}
-              navigation={{
-                prevEl: prevRef.current,
-                nextEl: nextRef.current,
-              }}
+              // The arrow buttons are not in the page yet during render: onInit attaches them.
+              navigation={{ prevEl: null, nextEl: null }}
               autoplay={{
                 delay: 5000,
                 disableOnInteraction: false,

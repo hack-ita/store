@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import Stripe from 'stripe';
 import { config } from '@/lib/config';
 import { hoplixService } from '@/lib/services/hoplixService';
+import { getStripe } from '@/lib/stripe';
 import {
   type Catalog,
   type CatalogProduct,
@@ -11,8 +11,6 @@ import {
   parseCustomer,
   priceCart,
 } from '@/lib/checkout';
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 /** Loads the products of each campaign in the cart straight from Hoplix (never from the browser). */
 async function loadCatalog(campaignIds: string[]): Promise<Catalog> {
@@ -52,8 +50,9 @@ export async function POST(request: NextRequest) {
     const priced = priceCart(items, catalog, config.excludedCampaigns);
     const itemsMetadata = encodeOrderItems(priced.orderItems);
 
-    const session = await stripe.checkout.sessions.create({
-      payment_method_types: ['card'],
+    const session = await getStripe().checkout.sessions.create({
+      // Card only (wallets such as Apple Pay and Google Pay are cards), as before Stripe API 2026-09-30.
+      allowed_payment_method_types: ['card'],
       line_items: priced.lines.map((line) => ({
         price_data: {
           currency: 'eur',
