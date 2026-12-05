@@ -21,7 +21,7 @@
   "devDependencies": {
     "@netlify/plugin-nextjs": "^5.16.10",
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/dompurify": "^3.0.5",
+    "@types/dompurify": "^3.2.0",
     "@types/node": "^24.19.4",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
