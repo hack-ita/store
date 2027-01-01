@@ -10,23 +10,23 @@
     "test": "node --test \"lib/**/*.test.mjs\""
   },
   "dependencies": {
-    "dompurify": "^3.5.1",
-    "next": "16.5.0",
+    "dompurify": "^3.5.2",
+    "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "stripe": "^23.2.0",
+    "stripe": "^23.4.0",
     "swiper": "^14.5.0",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
-    "@netlify/plugin-nextjs": "^5.16.10",
+    "@netlify/plugin-nextjs": "^5.16.13",
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/dompurify": "^3.0.5",
+    "@types/dompurify": "^3.2.0",
     "@types/node": "^24.19.4",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "eslint": "^10.16.0",
-    "eslint-config-next": "16.5.0",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3"
   }
